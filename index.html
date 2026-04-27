@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Air Mass Geography Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f4f1eb; --surface: #ffffff; --border: #c8c2b4;
+    --text: #1a1814; --muted: #6b6560;
+    --green: #1a6b3a; --green-bg: #d4edda; --green-flash: #2ecc71;
+    --red: #8b1a1a; --red-bg: #f8d7da; --red-flash: #e74c3c;
+  }
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem;
+    position: relative;
+    overflow-x: hidden;
+  }
+  .bg-emoji {
+    position: fixed;
+    font-size: 26px;
+    opacity: 0.11;
+    pointer-events: none;
+    user-select: none;
+    animation: drift ease-in-out infinite;
+  }
+  @keyframes drift {
+    0%   { transform: translateY(0px) rotate(-4deg); }
+    50%  { transform: translateY(-20px) rotate(6deg); }
+    100% { transform: translateY(0px) rotate(-4deg); }
+  }
+  .container { width: 100%; max-width: 680px; position: relative; z-index: 1; }
+  .masthead {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    border-bottom: 2px solid var(--text); padding-bottom: 10px; margin-bottom: 1.5rem;
+  }
+  .masthead-left {}
+  .masthead-emoji { font-size: 22px; letter-spacing: 4px; margin-bottom: 6px; line-height: 1.5; }
+  .masthead-title {
+    font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 600;
+    letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .masthead-sub {
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+    color: var(--muted); letter-spacing: 0.06em;
+  }
+  .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1.25rem; }
+  .stat-box { background: var(--surface); border: 1px solid var(--border); padding: 10px 14px; }
+  .stat-label {
+    font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 2px;
+  }
+  .stat-value { font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 600; }
+  .progress-wrap { height: 4px; background: var(--border); margin-bottom: 1.5rem; }
+  .progress-fill { height: 100%; background: var(--text); transition: width 0.4s ease; }
+  .phase-banner {
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.06em;
+    background: var(--text); color: var(--bg); padding: 8px 14px; margin-bottom: 1.25rem;
+  }
+  .question-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-top: 3px solid var(--text); padding: 1.5rem; margin-bottom: 1rem;
+  }
+  .q-type-tag {
+    font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 10px;
+  }
+  .q-prompt { font-size: 16px; color: var(--muted); margin-bottom: 10px; line-height: 1.5; }
+  .q-target { font-family: 'IBM Plex Mono', monospace; font-size: 40px; font-weight: 600; line-height: 1.1; }
+  .options-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 6px; margin-bottom: 1rem;
+  }
+  @keyframes flash-green {
+    0%   { background: var(--green-flash); color: #fff; border-color: var(--green-flash); }
+    60%  { background: var(--green-bg); color: var(--green); border-color: var(--green); }
+    100% { background: var(--green-bg); color: var(--green); border-color: var(--green); }
+  }
+  @keyframes flash-red {
+    0%   { background: var(--red-flash); color: #fff; border-color: var(--red-flash); }
+    60%  { background: var(--red-bg); color: var(--red); border-color: var(--red); }
+    100% { background: var(--red-bg); color: var(--red); border-color: var(--red); }
+  }
+  .opt-btn {
+    border-radius: 0; border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); font-family: 'IBM Plex Sans', sans-serif; font-size: 14px;
+    font-weight: 500; padding: 12px 14px; cursor: pointer; text-align: center;
+    transition: background 0.1s, border-color 0.1s; line-height: 1.3;
+  }
+  .opt-btn:hover:not(:disabled) { background: var(--bg); border-color: var(--text); }
+  .opt-btn:disabled { cursor: default; }
+  .opt-btn.correct { animation: flash-green 0.5s ease-out forwards; }
+  .opt-btn.wrong   { animation: flash-red   0.5s ease-out forwards; }
+  .feedback-bar {
+    font-family: 'IBM Plex Mono', monospace; font-size: 13px;
+    padding: 10px 14px; margin-bottom: 1rem; border: 1px solid;
+  }
+  .feedback-bar.correct { background: var(--green-bg); color: var(--green); border-color: var(--green); }
+  .feedback-bar.wrong   { background: var(--red-bg);   color: var(--red);   border-color: var(--red); }
+  .next-btn {
+    border-radius: 0; width: 100%; padding: 13px; background: var(--text);
+    color: var(--bg); border: none; font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    cursor: pointer; transition: opacity 0.15s;
+  }
+  .next-btn:hover { opacity: 0.82; }
+  .name-screen {
+    background: var(--surface); border: 1px solid var(--border);
+    border-top: 3px solid var(--text); padding: 3rem 2rem; text-align: center;
+  }
+  .name-emoji-row { font-size: 36px; letter-spacing: 6px; margin-bottom: 1.25rem; line-height: 1; }
+  .name-title {
+    font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+  .name-sub { font-size: 14px; color: var(--muted); margin-bottom: 2rem; line-height: 1.7; }
+  .name-input {
+    border-radius: 0; width: 100%; max-width: 360px;
+    padding: 13px 16px; font-family: 'IBM Plex Mono', monospace;
+    font-size: 17px; font-weight: 500; border: 2px solid var(--text);
+    background: var(--bg); color: var(--text); text-align: center;
+    outline: none; display: block; margin: 0 auto 1rem;
+  }
+  .name-input::placeholder { color: var(--muted); font-weight: 400; }
+  .name-input:focus { background: var(--surface); }
+  .overlay-backdrop {
+    position: fixed; inset: 0; background: rgba(26,24,20,0.88);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 999; padding: 1rem; animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .cert-card {
+    background: var(--surface); border: 3px solid var(--text);
+    max-width: 500px; width: 100%; padding: 2rem 2rem 1.75rem;
+    text-align: center; animation: popIn 0.45s cubic-bezier(0.175,0.885,0.32,1.275);
+  }
+  @keyframes popIn {
+    from { transform: scale(0.82); opacity: 0; }
+    to   { transform: scale(1);    opacity: 1; }
+  }
+  .cert-top-emojis { font-size: 30px; letter-spacing: 5px; margin-bottom: 1rem; line-height: 1; }
+  .cert-eyebrow {
+    font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 0.22em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 5px;
+  }
+  .cert-name {
+    font-family: 'IBM Plex Mono', monospace; font-size: 28px; font-weight: 600;
+    color: var(--text); margin-bottom: 0.3rem; word-break: break-word; line-height: 1.2;
+  }
+  .cert-tagline { font-size: 13px; color: var(--muted); margin-bottom: 1.5rem; line-height: 1.6; }
+  .cert-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1.5rem; }
+  .cert-stat { border: 1px solid var(--border); padding: 14px 8px; background: var(--bg); }
+  .cert-stat-lbl {
+    font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 5px;
+  }
+  .cert-stat-val { font-family: 'IBM Plex Mono', monospace; font-size: 34px; font-weight: 600; }
+  .cert-mid-emojis { font-size: 24px; letter-spacing: 4px; margin-bottom: 1.25rem; line-height: 1; }
+  .cert-badges { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin-bottom: 1.5rem; }
+  .cert-badge {
+    font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.05em;
+    padding: 4px 10px; border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+  }
+  .cert-rule { border: none; border-top: 1px solid var(--border); margin: 1.25rem 0; }
+  .cert-bot-emojis { font-size: 20px; letter-spacing: 3px; margin-bottom: 0.75rem; line-height: 1; }
+  .cert-footer {
+    font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 1.25rem;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="masthead">
+    <div class="masthead-left">
+      <div class="masthead-emoji">⛈️ 🌧️ 🌩️ 🌨️ ❄️ ☀️ 🌤️ ⛅ 🌥️ ☁️ 🌦️ 🌪️ 🌫️ 🌈 🌬️ 🌊 🌡️ ⭐ 🌙 🌏 ☄️ 🌂 ☂️ 💨 🌶️</div>
+      <div class="masthead-title">Air Mass Geography Quiz</div>
+    </div>
+    <span class="masthead-sub">20 in a row to win</span>
+  </div>
+  <div id="app"></div>
+</div>
+
+<script>
+(function() {
+  var list = ['⛈️','🌧️','🌩️','🌨️','❄️','☀️','🌤️','⛅','🌥️','☁️','🌦️','🌪️','🌫️','🌈','🌬️','🌊','🌡️','⭐','🌙','🌏'];
+  var spots = [
+    [3,7],[8,88],[14,32],[19,65],[24,18],[30,80],[36,45],[41,12],[47,70],[52,38],
+    [57,92],[63,22],[68,58],[73,85],[78,10],[83,48],[89,75],[94,30],[97,60],[11,52],
+    [26,96],[44,3],[60,40],[76,67],[91,15]
+  ];
+  spots.forEach(function(pos, i) {
+    var el = document.createElement('div');
+    el.className = 'bg-emoji';
+    el.textContent = list[i % list.length];
+    el.style.top = pos[0] + '%';
+    el.style.left = pos[1] + '%';
+    el.style.animationDuration = (3.5 + (i % 6) * 0.7) + 's';
+    el.style.animationDelay = (i * 0.22) + 's';
+    document.body.appendChild(el);
+  });
+})();
+
+var SINGLE = [
+  { symbol: 'c', location: 'Continental', characteristic: 'dry' },
+  { symbol: 'm', location: 'Maritime (Oceanic)', characteristic: 'humid' }
+];
+var SOURCE = [
+  { symbol: 'A', location: 'Arctic',     characteristic: 'extra-cold' },
+  { symbol: 'P', location: 'Polar',      characteristic: 'cold' },
+  { symbol: 'T', location: 'Tropical',   characteristic: 'warm/hot' },
+  { symbol: 'E', location: 'Equatorial', characteristic: 'extra-warm' }
+];
+var COMBOS = [
+  { symbol: 'cA', location: 'Continental Arctic',   characteristic: 'extra-cold & dry' },
+  { symbol: 'cP', location: 'Continental Polar',    characteristic: 'cold & dry' },
+  { symbol: 'cT', location: 'Continental Tropical', characteristic: 'warm & dry' },
+  { symbol: 'mA', location: 'Maritime Arctic',      characteristic: 'extra-cold & humid' },
+  { symbol: 'mP', location: 'Maritime Polar',       characteristic: 'cold & humid' },
+  { symbol: 'mT', location: 'Maritime Tropical',    characteristic: 'warm & humid' },
+  { symbol: 'mE', location: 'Maritime Equatorial',  characteristic: 'extra-warm & humid' }
+];
+
+function shuffle(arr) {
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+function pickWrong(pool, correct, n) {
+  return shuffle(pool.filter(function(x){ return x !== correct; })).slice(0, n);
+}
+function unique(arr) { return arr.filter(function(v,i,a){ return a.indexOf(v)===i; }); }
+
+function genQuestion(streak) {
+  var phase2 = streak >= 10;
+  var pool = phase2 ? SINGLE.concat(SOURCE).concat(COMBOS) : SINGLE.concat(SOURCE);
+  var allLocs  = unique(pool.map(function(x){ return x.location; }));
+  var allChars = unique(pool.map(function(x){ return x.characteristic; }));
+  var allSyms  = unique(pool.map(function(x){ return x.symbol; }));
+  var item = pool[Math.floor(Math.random() * pool.length)];
+  var type = Math.floor(Math.random() * 4);
+  var qtype, prompt, target, answer, options;
+  if (type === 0) {
+    qtype = 'Characteristic \u2192 Location';
+    prompt = 'Which geographic location produces air that is:';
+    target = item.characteristic; answer = item.location;
+    options = shuffle([answer].concat(pickWrong(allLocs, answer, 3)));
+  } else if (type === 1) {
+    qtype = 'Location \u2192 Characteristic';
+    prompt = 'What characteristic does this source region produce?';
+    target = item.location; answer = item.characteristic;
+    options = shuffle([answer].concat(pickWrong(allChars, answer, 3)));
+  } else if (type === 2) {
+    qtype = 'Symbol \u2192 Location';
+    prompt = 'What geographic location does this air mass symbol represent?';
+    target = item.symbol; answer = item.location;
+    options = shuffle([answer].concat(pickWrong(allLocs, answer, 3)));
+  } else {
+    qtype = 'Location \u2192 Symbol';
+    prompt = 'What is the air mass symbol for this location?';
+    target = item.location; answer = item.symbol;
+    options = shuffle([answer].concat(pickWrong(allSyms, answer, 3)));
+  }
+  return { qtype: qtype, prompt: prompt, target: target, answer: answer, options: options, phase2: phase2 };
+}
+
+var state = { streak: 0, total: 0, current: null, answered: false, chosen: null, phase: 'quiz', studentName: '' };
+
+function init() {
+  state.current = genQuestion(state.streak);
+  state.answered = false;
+  state.chosen = null;
+  render();
+}
+
+function doAnswer(opt) {
+  if (state.answered) return;
+  state.answered = true;
+  state.chosen = opt;
+  state.total++;
+  if (opt === state.current.answer) {
+    state.streak++;
+    if (state.streak >= 20) state.phase = 'name';
+  } else {
+    state.streak = 0;
+  }
+  render();
+}
+
+function next() {
+  state.current = genQuestion(state.streak);
+  state.answered = false;
+  state.chosen = null;
+  render();
+}
+
+function submitName() {
+  var val = document.getElementById('nameInput').value.trim();
+  if (!val) { document.getElementById('nameInput').focus(); return; }
+  state.studentName = val;
+  state.phase = 'cert';
+  render();
+}
+
+function restart() {
+  var ol = document.getElementById('certOverlay');
+  if (ol) ol.remove();
+  state = { streak: 0, total: 0, current: null, answered: false, chosen: null, phase: 'quiz', studentName: '' };
+  init();
+}
+
+function render() {
+  var app = document.getElementById('app');
+
+  if (state.phase === 'name') {
+    app.innerHTML =
+      '<div class="name-screen">' +
+        '<div class="name-emoji-row">🌩️ ⛈️ 🌨️ ❄️ ☀️ 🌪️ 🌈</div>' +
+        '<div class="name-title">You did it! ☁️</div>' +
+        '<p class="name-sub">20 correct answers in a row &mdash; perfect streak!<br>Enter your name to get your completion certificate.</p>' +
+        '<input class="name-input" id="nameInput" type="text" maxlength="40" placeholder="Type your name..." ' +
+          'onkeydown="if(event.key===\'Enter\') submitName()" />' +
+        '<button class="next-btn" style="max-width:340px;margin:0 auto;display:block;" onclick="submitName()">' +
+          'Get my certificate 🌤️' +
+        '</button>' +
+      '</div>';
+    setTimeout(function(){ var el = document.getElementById('nameInput'); if(el) el.focus(); }, 50);
+    return;
+  }
+
+  if (state.phase === 'cert') {
+    var overlay = document.createElement('div');
+    overlay.className = 'overlay-backdrop';
+    overlay.id = 'certOverlay';
+    overlay.innerHTML =
+      '<div class="cert-card">' +
+        '<div class="cert-top-emojis">🌩️ ⛈️ 🌨️ ❄️ ☀️ 🌤️</div>' +
+        '<div class="cert-eyebrow">Certificate of Completion</div>' +
+        '<div class="cert-name">' + state.studentName + '</div>' +
+        '<div class="cert-tagline">has demonstrated mastery of air mass<br>geography &amp; classification ☁️</div>' +
+        '<div class="cert-stats">' +
+          '<div class="cert-stat">' +
+            '<div class="cert-stat-lbl">🌧️ Final Streak</div>' +
+            '<div class="cert-stat-val">20</div>' +
+          '</div>' +
+          '<div class="cert-stat">' +
+            '<div class="cert-stat-lbl">⛅ Total Attempted</div>' +
+            '<div class="cert-stat-val">' + state.total + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="cert-mid-emojis">☀️ 🌧️ ⛈️ 🌨️ 🌫️ 🌪️ 🌈</div>' +
+        '<div class="cert-badges">' +
+          '<span class="cert-badge">❄️ Single-letter symbols</span>' +
+          '<span class="cert-badge">🌩️ Two-letter combos</span>' +
+          '<span class="cert-badge">⛈️ All source regions</span>' +
+          '<span class="cert-badge">🌧️ All 4 question types</span>' +
+        '</div>' +
+        '<hr class="cert-rule">' +
+        '<div class="cert-bot-emojis">🌬️ ⛅ ☀️ 🌨️ ⛈️ 🌧️ ❄️ 🌤️</div>' +
+        '<div class="cert-footer">Air Mass Geography Quiz &mdash; Perfect 20-question streak achieved</div>' +
+        '<button class="next-btn" onclick="restart()">Play again 🌤️</button>' +
+      '</div>';
+    document.body.appendChild(overlay);
+    state.phase = 'done';
+    return;
+  }
+
+  if (state.phase === 'done') return;
+
+  var q = state.current;
+  var pct = Math.min((state.streak / 20) * 100, 100);
+
+  var optBtns = q.options.map(function(opt) {
+    var cls = 'opt-btn';
+    if (state.answered) {
+      if (opt === q.answer) cls += ' correct';
+      else if (opt === state.chosen) cls += ' wrong';
+    }
+    var dis = state.answered ? 'disabled' : '';
+    var safe = opt.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+    return '<button class="' + cls + '" ' + dis + ' onclick="doAnswer(\'' + safe + '\')">' + opt + '</button>';
+  }).join('');
+
+  var feedback = '';
+  if (state.answered) {
+    if (state.chosen === q.answer) {
+      feedback = '<div class="feedback-bar correct">✅ Correct &mdash; streak: ' + state.streak + ' / 20</div>';
+    } else {
+      feedback = '<div class="feedback-bar wrong">❌ Incorrect &mdash; answer: <strong>' + q.answer + '</strong> &mdash; streak reset</div>';
+    }
+  }
+
+  var nextBtn = state.answered ? '<button class="next-btn" onclick="next()">Next question &rarr;</button>' : '';
+
+  var phaseBanner = '';
+  if (state.streak >= 10) {
+    phaseBanner = '<div class="phase-banner">⛈️ Phase 2 active &mdash; two-letter symbols now in the mix (cP, mT, mA...)</div>';
+  } else if (state.streak === 9 && !state.answered) {
+    phaseBanner = '<div class="phase-banner">✨ One more correct answer unlocks two-letter combinations!</div>';
+  }
+
+  app.innerHTML =
+    '<div class="stats-row">' +
+      '<div class="stat-box"><div class="stat-label">🌧️ Streak</div>' +
+        '<div class="stat-value">' + state.streak + '<span style="font-size:14px;color:var(--muted)"> / 20</span></div></div>' +
+      '<div class="stat-box"><div class="stat-label">⛅ Attempted</div>' +
+        '<div class="stat-value">' + state.total + '</div></div>' +
+    '</div>' +
+    '<div class="progress-wrap"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+    phaseBanner +
+    '<div class="question-card">' +
+      
+      '<div class="q-prompt">' + q.prompt + '</div>' +
+      '<div class="q-target">' + q.target + '</div>' +
+    '</div>' +
+    '<div class="options-grid">' + optBtns + '</div>' +
+    feedback +
+    nextBtn;
+}
+
+init();
+</script>
+</body>
+</html>
