@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Air Mass Geography Quiz</title>
+<title>Air Masses</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -279,7 +279,37 @@ function genQuestion(streak) {
 
 var state = { streak: 0, total: 0, current: null, answered: false, chosen: null, phase: 'quiz', studentName: '' };
 
+function saveState() {
+  try {
+    localStorage.setItem('airmass_state', JSON.stringify({
+      streak: state.streak,
+      total: state.total,
+      phase: state.phase,
+      studentName: state.studentName
+    }));
+  } catch(e) {}
+}
+
+function loadState() {
+  try {
+    var saved = localStorage.getItem('airmass_state');
+    if (!saved) return false;
+    var s = JSON.parse(saved);
+    state.total = s.total || 0;
+    state.streak = s.streak || 0;
+    if (s.phase === 'cert' || s.phase === 'done' || s.phase === 'name') {
+      state.phase = s.phase === 'name' ? 'name' : 'cert';
+      state.studentName = s.studentName || '';
+      return true;
+    }
+    // Mid-game: restore streak and total, start fresh question
+    return false;
+  } catch(e) {}
+  return false;
+}
+
 function init() {
+  if (loadState()) { render(); return; }
   state.current = genQuestion(state.streak);
   state.answered = false;
   state.chosen = null;
@@ -297,6 +327,7 @@ function doAnswer(opt) {
   } else {
     state.streak = 0;
   }
+  saveState();
   render();
 }
 
@@ -312,10 +343,12 @@ function submitName() {
   if (!val) { document.getElementById('nameInput').focus(); return; }
   state.studentName = val;
   state.phase = 'cert';
+  saveState();
   render();
 }
 
 function restart() {
+  try { localStorage.removeItem('airmass_state'); } catch(e) {}
   var ol = document.getElementById('certOverlay');
   if (ol) ol.remove();
   state = { streak: 0, total: 0, current: null, answered: false, chosen: null, phase: 'quiz', studentName: '' };
